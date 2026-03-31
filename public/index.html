@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Level Devil — Can You Survive?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --red: #ff2244;
+    --orange: #ff6622;
+    --yellow: #ffcc00;
+    --green: #00ff88;
+    --purple: #9933ff;
+    --dark: #111118;
+    --dark2: #1a1a28;
+    --text: #e0e0e0;
+  }
+
+  body {
+    background: var(--dark);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    overflow: hidden;
+    font-family: 'Rajdhani', sans-serif;
+    color: var(--text);
+  }
+
+  /* Animated background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse at 20% 50%, rgba(153,51,255,0.08) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 20%, rgba(255,34,68,0.08) 0%, transparent 50%),
+      radial-gradient(ellipse at 60% 80%, rgba(0,255,136,0.05) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #app {
+    position: relative;
+    z-index: 1;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Top scoreboard bar */
+  #topBar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 44px;
+    background: rgba(8,8,20,0.96);
+    border-bottom: 1px solid rgba(255,34,68,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    z-index: 100;
+    backdrop-filter: blur(10px);
+  }
+
+  #topBar .logo {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 0.6rem;
+    color: var(--red);
+    text-shadow: 0 0 20px rgba(255,34,68,0.6);
+    letter-spacing: 2px;
+  }
+
+  #topBar .leaderboard-btn {
+    padding: 6px 14px;
+    background: rgba(255,34,68,0.1);
+    border: 1px solid rgba(255,34,68,0.3);
+    border-radius: 6px;
+    color: var(--red);
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 700;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+  #topBar .leaderboard-btn:hover {
+    background: rgba(255,34,68,0.2);
+    border-color: var(--red);
+  }
+
+  #gameWrapper {
+    position: relative;
+    width: 800px;
+    height: 560px;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 
+      0 0 0 1px rgba(255,34,68,0.2),
+      0 0 60px rgba(120,40,200,0.2),
+      0 20px 80px rgba(0,0,0,0.8);
+    margin-top: 44px;
+  }
+
+  canvas {
+    display: block;
+    width: 800px;
+    height: 560px;
+  }
+
+  #overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: rgba(15, 12, 28, 0.92);
+    backdrop-filter: blur(12px);
+    z-index: 10;
+    border-radius: 12px;
+  }
+  #overlay.hidden { display: none; }
+
+  #overlay h1 {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 2.2rem;
+    background: linear-gradient(135deg, #ff2244, #ff6622, #ffcc00);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+    text-align: center;
+    text-shadow: none;
+    filter: drop-shadow(0 0 30px rgba(255,34,68,0.4));
+    animation: titlePulse 2s ease-in-out infinite;
+  }
+  @keyframes titlePulse {
+    0%,100% { filter: drop-shadow(0 0 20px rgba(255,34,68,0.4)); }
+    50% { filter: drop-shadow(0 0 40px rgba(255,102,34,0.7)); }
+  }
+
+  #overlay h2 {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 0.7rem;
+    color: #aaa;
+    margin-bottom: 24px;
+    text-align: center;
+    letter-spacing: 2px;
+  }
+
+  #overlay .subtitle {
+    font-size: 1rem;
+    color: #777;
+    margin-bottom: 28px;
+    text-align: center;
+    max-width: 380px;
+    line-height: 1.7;
+    font-weight: 600;
+  }
+
+  /* Name input */
+  #nameSection {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  #nameSection label {
+    font-size: 0.8rem;
+    color: #888;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  #playerNameInput {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,34,68,0.3);
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #fff;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 220px;
+  }
+  #playerNameInput:focus {
+    border-color: var(--red);
+    box-shadow: 0 0 0 3px rgba(255,34,68,0.1);
+  }
+
+  #overlay .stats {
+    display: flex;
+    gap: 32px;
+    margin-bottom: 24px;
+  }
+  #overlay .stat { text-align: center; }
+  #overlay .stat .val {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 1.4rem;
+    color: var(--orange);
+  }
+  #overlay .stat .lbl {
+    font-size: 0.7rem;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-top: 4px;
+    font-weight: 700;
+  }
+
+  #overlay .btn {
+    padding: 14px 44px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 0.75rem;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    background: linear-gradient(135deg, #ff2244, #ff6622);
+    color: #fff;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 4px 24px rgba(255,34,68,0.4), inset 0 1px 0 rgba(255,255,255,0.15);
+    letter-spacing: 1px;
+    position: relative;
+    overflow: hidden;
+  }
+  #overlay .btn::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+    transition: left 0.4s;
+  }
+  #overlay .btn:hover::before { left: 100%; }
+  #overlay .btn:hover {
+    transform: scale(1.05) translateY(-2px);
+    box-shadow: 0 8px 32px rgba(255,34,68,0.6), inset 0 1px 0 rgba(255,255,255,0.15);
+  }
+
+  #overlay .troll-msg {
+    font-size: 0.85rem;
+    color: var(--orange);
+    margin-top: 16px;
+    font-style: italic;
+    text-align: center;
+    max-width: 360px;
+    min-height: 20px;
+    font-weight: 600;
+  }
+
+  /* HUD */
+  #hud {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 18px;
+    z-index: 5;
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.6), transparent);
+  }
+  .hud-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 0.5rem;
+    color: rgba(255,255,255,0.5);
+  }
+  .hud-val {
+    color: var(--orange);
+    font-size: 0.6rem;
+  }
+
+  /* Warning banner */
+  #warningBanner {
+    position: absolute;
+    top: 48px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 6;
+    padding: 8px 26px;
+    border-radius: 8px;
+    background: rgba(0,0,0,0.55);
+    border: 1px solid rgba(255,255,255,0.18);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 700;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.35s;
+    text-align: center;
+    letter-spacing: 1.5px;
+    white-space: nowrap;
+    backdrop-filter: blur(6px);
+    text-shadow: 0 1px 8px rgba(0,0,0,0.8);
+  }
+  #warningBanner.show { opacity: 1; }
+
+  /* Leaderboard modal */
+  #leaderboardModal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 200;
+    justify-content: center;
+    align-items: center;
+    backdrop-filter: blur(8px);
+  }
+  #leaderboardModal.open { display: flex; }
+  .lb-box {
+    background: var(--dark2);
+    border: 1px solid rgba(255,34,68,0.25);
+    border-radius: 16px;
+    width: 500px;
+    max-width: 95vw;
+    max-height: 80vh;
+    overflow-y: auto;
+    padding: 32px;
+    box-shadow: 0 0 60px rgba(255,34,68,0.15);
+  }
+  .lb-box h2 {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 0.9rem;
+    color: var(--red);
+    text-align: center;
+    margin-bottom: 24px;
+    letter-spacing: 2px;
+  }
+  .lb-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .lb-table th {
+    font-size: 0.7rem;
+    color: #555;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-weight: 700;
+  }
+  .lb-table td {
+    padding: 10px 12px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .lb-table tr:first-child td { color: var(--yellow); }
+  .lb-table tr:nth-child(2) td { color: #aaa; }
+  .lb-table tr:nth-child(3) td { color: #cd7f32; }
+  .lb-rank { color: #555; font-weight: 700; }
+  .lb-name { color: var(--text); }
+  .lb-deaths { color: var(--red); }
+  .lb-time { color: var(--green); }
+  .lb-close {
+    display: block;
+    margin: 20px auto 0;
+    padding: 10px 28px;
+    background: rgba(255,34,68,0.1);
+    border: 1px solid rgba(255,34,68,0.3);
+    border-radius: 8px;
+    color: var(--red);
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+  .lb-close:hover { background: rgba(255,34,68,0.2); }
+  .lb-loading { text-align: center; color: #555; padding: 20px; font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Top bar -->
+  <div id="topBar">
+    <div class="logo">LEVEL DEVIL</div>
+    <button class="leaderboard-btn" id="lbBtn">🏆 LEADERBOARD</button>
+  </div>
+
+  <div id="gameWrapper">
+    <canvas id="gameCanvas" width="800" height="560"></canvas>
+
+    <div id="hud">
+      <div class="hud-item">LVL <span id="hudLevel" class="hud-val">1</span></div>
+      <div class="hud-item">💀 <span id="hudDeaths" class="hud-val">0</span></div>
+      <div class="hud-item">⏱ <span id="hudTime" class="hud-val">0:00</span></div>
+    </div>
+
+    <div id="warningBanner"></div>
+
+    <div id="overlay">
+      <h1 id="overlayTitle">LEVEL DEVIL</h1>
+      <h2 id="overlaySubtitle">CAN YOU SURVIVE?</h2>
+      <p id="overlayDesc" class="subtitle">15 levels of pure frustration.<br>Nothing is what it seems. Trust nothing.</p>
+      <div id="nameSection">
+        <label>Your Name</label>
+        <input type="text" id="playerNameInput" maxlength="16" placeholder="Enter name..." autocomplete="off">
+      </div>
+      <div id="overlayStats" class="stats" style="display:none">
+        <div class="stat"><div class="val" id="statDeaths">0</div><div class="lbl">Deaths</div></div>
+        <div class="stat"><div class="val" id="statTime">0:00</div><div class="lbl">Time</div></div>
+      </div>
+      <button id="overlayBtn" class="btn">START GAME</button>
+      <div id="trollMsg" class="troll-msg"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Leaderboard modal -->
+<div id="leaderboardModal">
+  <div class="lb-box">
+    <h2>🏆 HALL OF SHAME</h2>
+    <div id="lbContent"><div class="lb-loading">Loading scores...</div></div>
+    <button class="lb-close" id="lbClose">CLOSE</button>
+  </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
